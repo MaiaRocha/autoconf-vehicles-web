@@ -1,0 +1,18 @@
+:root {
+  --av-sidebar-width: 72px;
+  --av-header-height: 64px;
+
+  --av-radius-sm: 8px;
+  --av-radius-md: 10px;
+
+  --av-spacing-xs: 4px;
+  --av-spacing-sm: 8px;
+  --av-spacing-md: 16px;
+  --av-spacing-lg: 24px;
+
+  --av-content-max-width: 1600px;
+
+  --av-border: #e5e9ef;
+
+  --av-transition-fast: 150ms ease;
+}
