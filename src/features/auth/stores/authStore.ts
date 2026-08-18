@@ -30,11 +30,8 @@ export const useAuthStore = defineStore('auth', {
         .catch((error: unknown) => {
           this.user = null
 
-          // 401 é uma resposta válida do backend: confirma guest de forma
-          // definitiva. Qualquer outro erro (rede, 5xx, backend fora do ar)
-          // é ambíguo — não sabemos se a sessão é válida ou não, então não
-          // marcamos `initialized`, permitindo que a próxima navegação tente
-          // de novo em vez de travar o usuário como "guest" para sempre.
+          // Só 401 confirma guest de forma definitiva; outros erros (rede/5xx)
+          // deixam `initialized` false para a próxima navegação tentar de novo.
           if (parseApiError(error).status === 401) {
             this.initialized = true
           }
@@ -80,6 +77,12 @@ export const useAuthStore = defineStore('auth', {
         this.user = null
         this.loading = false
       }
+    },
+
+    // Sem chamada à API — usado quando um endpoint protegido responde 401,
+    // diferente de `logout()` (logout remoto iniciado pelo usuário).
+    setGuest() {
+      this.user = null
     },
   },
 })
