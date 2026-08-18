@@ -1,9 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
+import { pinia } from '../stores'
+import { useAuthStore } from '../features/auth/stores/authStore'
 
 declare module 'vue-router' {
   interface RouteMeta {
     title?: string
+    requiresAuth?: boolean
+    guestOnly?: boolean
   }
 }
 
@@ -14,15 +18,18 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: () => import('../features/auth/views/LoginView.vue'),
+      meta: { guestOnly: true },
     },
     {
       path: '/register',
       name: 'register',
       component: () => import('../features/auth/views/RegisterView.vue'),
+      meta: { guestOnly: true },
     },
     {
       path: '/',
       component: AppShell,
+      meta: { requiresAuth: true },
       children: [
         { path: '', redirect: '/vehicles' },
         {
@@ -52,6 +59,22 @@ const router = createRouter({
       ],
     },
   ],
+})
+
+router.beforeEach(async (to) => {
+  const authStore = useAuthStore(pinia)
+
+  await authStore.initialize()
+
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+
+  if (to.meta.guestOnly && authStore.isAuthenticated) {
+    return { path: '/vehicles' }
+  }
+
+  return true
 })
 
 export default router

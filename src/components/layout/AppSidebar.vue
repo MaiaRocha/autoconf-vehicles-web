@@ -1,8 +1,23 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import autoconfMark from '../../assets/brand/autoconf-image.jpg'
+import { useAuthStore } from '../../features/auth/stores/authStore'
 
 const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+const loggingOut = ref(false)
+
+async function handleLogout() {
+  loggingOut.value = true
+  try {
+    await authStore.logout()
+  } finally {
+    loggingOut.value = false
+  }
+  router.push('/login')
+}
 </script>
 
 <template>
@@ -26,6 +41,23 @@ const route = useRoute()
         </template>
       </v-tooltip>
     </nav>
+
+    <div class="sidebar-footer">
+      <v-tooltip text="Sair" location="right">
+        <template #activator="{ props: tooltipProps }">
+          <button
+            v-bind="tooltipProps"
+            type="button"
+            class="sidebar-item"
+            aria-label="Sair"
+            :disabled="loggingOut"
+            @click="handleLogout"
+          >
+            <v-icon icon="mdi-logout" size="24" />
+          </button>
+        </template>
+      </v-tooltip>
+    </div>
   </div>
 </template>
 
@@ -70,6 +102,11 @@ const route = useRoute()
   border-radius: var(--av-radius-md);
   color: rgba(255, 255, 255, 0.75);
   text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
   transition:
     background-color var(--av-transition-fast),
     color var(--av-transition-fast);
@@ -88,5 +125,17 @@ const route = useRoute()
 .sidebar-item--active {
   background-color: rgba(255, 255, 255, 0.2);
   color: #fff;
+}
+
+.sidebar-item:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sidebar-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: auto;
 }
 </style>
