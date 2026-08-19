@@ -18,9 +18,10 @@ const router = useRouter()
 const successMessage = ref<string | null>(null)
 if (route.query.created === '1') successMessage.value = 'Veículo cadastrado com sucesso.'
 else if (route.query.updated === '1') successMessage.value = 'Veículo atualizado com sucesso.'
+else if (route.query.deleted === '1') successMessage.value = 'Veículo excluído com sucesso.'
 
 if (successMessage.value) {
-  const { created, updated, ...rest } = route.query
+  const { created, updated, deleted, ...rest } = route.query
   router.replace({ query: rest })
 }
 

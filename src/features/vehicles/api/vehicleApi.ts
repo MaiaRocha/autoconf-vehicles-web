@@ -31,6 +31,10 @@ export function updateVehicle(id: string | number, payload: VehiclePayload) {
   return http.patch<VehicleDetailResponse>(`/api/vehicles/${id}`, payload)
 }
 
+export function deleteVehicle(id: string | number) {
+  return http.delete<void>(`/api/vehicles/${id}`)
+}
+
 export function uploadVehicleImages(vehicleId: string | number, files: File[]) {
   const formData = new FormData()
 

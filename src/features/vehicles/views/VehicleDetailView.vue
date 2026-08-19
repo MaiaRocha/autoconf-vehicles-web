@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
 import { parseApiError } from '../../../api/apiError'
 import { redirectToLogin } from '../../auth/stores/authStore'
-import { getVehicle } from '../api/vehicleApi'
+import { deleteVehicle, getVehicle } from '../api/vehicleApi'
 import VehicleImageGallery from '../components/VehicleImageGallery.vue'
 import { FUEL_LABELS, TRANSMISSION_LABELS } from '../constants/vehicleOptions'
 import type { VehicleDetail } from '../types/vehicle'
@@ -11,6 +12,7 @@ import { formatCurrencyBRL, formatDateTimeBR, formatKm } from '../../../utils/fo
 
 const route = useRoute()
 const router = useRouter()
+const { xs } = useDisplay()
 
 const vehicleId = route.params.id as string
 
@@ -67,6 +69,48 @@ async function refreshVehicle() {
 
     errorStatus.value = apiError.status
     errorMessage.value = apiError.message
+  }
+}
+
+const deleteDialogOpen = ref(false)
+const deletingVehicle = ref(false)
+const deleteErrorMessage = ref<string | null>(null)
+
+function openDeleteDialog() {
+  deleteErrorMessage.value = null
+  deleteDialogOpen.value = true
+}
+
+function closeDeleteDialog() {
+  deleteDialogOpen.value = false
+  deleteErrorMessage.value = null
+}
+
+async function confirmDeleteVehicle() {
+  if (deletingVehicle.value) return
+
+  deletingVehicle.value = true
+  deleteErrorMessage.value = null
+
+  try {
+    await deleteVehicle(vehicleId)
+    router.push({ path: '/vehicles', query: { deleted: '1' } })
+  } catch (caught) {
+    const apiError = parseApiError(caught)
+
+    if (apiError.status === 401) {
+      redirectToLogin(router, route)
+    } else if (apiError.status === 404) {
+      deleteDialogOpen.value = false
+      errorStatus.value = 404
+      errorMessage.value = apiError.message
+    } else if (apiError.status === 403) {
+      deleteErrorMessage.value = 'Você não tem permissão para excluir este veículo.'
+    } else {
+      deleteErrorMessage.value = apiError.message
+    }
+  } finally {
+    deletingVehicle.value = false
   }
 }
 
@@ -193,7 +237,10 @@ const dataFieldSkeletons = 9
               </div>
             </div>
 
-            <v-btn color="primary" variant="outlined" :to="`/vehicles/${vehicleId}/edit`">Editar</v-btn>
+            <div class="vehicle-detail-actions">
+              <v-btn color="primary" variant="outlined" :to="`/vehicles/${vehicleId}/edit`">Editar</v-btn>
+              <v-btn color="error" variant="outlined" @click="openDeleteDialog">Excluir veículo</v-btn>
+            </div>
           </v-card>
         </v-col>
       </v-row>
@@ -222,6 +269,37 @@ const dataFieldSkeletons = 9
           </div>
         </div>
       </v-card>
+
+      <v-dialog
+        v-model="deleteDialogOpen"
+        :persistent="deletingVehicle"
+        :width="xs ? 'calc(100vw - 64px)' : undefined"
+        :max-width="xs ? 340 : 420"
+      >
+        <v-card>
+          <v-card-title>Excluir veículo?</v-card-title>
+          <v-card-text>
+            <p>Tem certeza que deseja excluir este veículo? Esta ação não pode ser desfeita.</p>
+            <p class="vehicle-detail-delete-identification">{{ vehicle.marca }} {{ vehicle.modelo }} — {{ vehicle.placa }}</p>
+            <v-alert
+              v-if="deleteErrorMessage"
+              type="error"
+              variant="tonal"
+              density="compact"
+              class="vehicle-detail-delete-alert"
+            >
+              {{ deleteErrorMessage }}
+            </v-alert>
+          </v-card-text>
+          <v-card-actions>
+            <v-spacer />
+            <v-btn variant="outlined" :disabled="deletingVehicle" @click="closeDeleteDialog">Cancelar</v-btn>
+            <v-btn color="error" :loading="deletingVehicle" :disabled="deletingVehicle" @click="confirmDeleteVehicle">
+              Excluir veículo
+            </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
     </template>
   </div>
 </template>
@@ -355,6 +433,21 @@ const dataFieldSkeletons = 9
 
 .vehicle-detail-field-skeleton :deep(.v-skeleton-loader__text) {
   margin: 4px 0 0;
+}
+
+.vehicle-detail-actions {
+  display: flex;
+  gap: var(--av-spacing-sm);
+  flex-wrap: wrap;
+}
+
+.vehicle-detail-delete-identification {
+  font-weight: 600;
+  margin: var(--av-spacing-sm) 0 0;
+}
+
+.vehicle-detail-delete-alert {
+  margin-top: var(--av-spacing-sm);
 }
 
 @media (max-width: 599px) {
