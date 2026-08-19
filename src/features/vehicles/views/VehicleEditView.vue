@@ -1,8 +1,93 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { parseApiError, type ValidationErrors } from '../../../api/apiError'
+import { redirectToLogin } from '../../auth/stores/authStore'
+import { getVehicle, updateVehicle } from '../api/vehicleApi'
 import VehicleForm from '../components/VehicleForm.vue'
+import type { VehicleDetail, VehiclePayload } from '../types/vehicle'
 
 const route = useRoute()
+const router = useRouter()
+
+const vehicleId = route.params.id as string
+
+const vehicle = ref<VehicleDetail | null>(null)
+const initialLoading = ref(true)
+const loadErrorStatus = ref<number | null>(null)
+const loadErrorMessage = ref('')
+
+const submitLoading = ref(false)
+const serverErrors = ref<ValidationErrors | null>(null)
+const generalError = ref('')
+
+const loadErrorText = computed(() => {
+  if (loadErrorStatus.value === 403) return 'Você não tem permissão para editar este veículo.'
+  if (loadErrorStatus.value === 404) return 'Veículo não encontrado.'
+  return loadErrorMessage.value
+})
+
+async function loadVehicle() {
+  initialLoading.value = true
+  loadErrorStatus.value = null
+  loadErrorMessage.value = ''
+
+  try {
+    const response = await getVehicle(vehicleId)
+    vehicle.value = response.data.data
+  } catch (caught) {
+    const apiError = parseApiError(caught)
+
+    if (apiError.status === 401) {
+      redirectToLogin(router, route)
+      return
+    }
+
+    loadErrorStatus.value = apiError.status
+    loadErrorMessage.value = apiError.message
+  } finally {
+    initialLoading.value = false
+  }
+}
+
+loadVehicle()
+
+async function handleSubmit(payload: VehiclePayload) {
+  submitLoading.value = true
+  serverErrors.value = null
+  generalError.value = ''
+
+  try {
+    await updateVehicle(vehicleId, payload)
+    router.push({ path: '/vehicles', query: { updated: '1' } })
+  } catch (caught) {
+    const apiError = parseApiError(caught)
+
+    if (apiError.status === 401) {
+      redirectToLogin(router, route)
+      return
+    }
+
+    if (apiError.status === 403 || apiError.status === 404) {
+      loadErrorStatus.value = apiError.status
+      loadErrorMessage.value = apiError.message
+      vehicle.value = null
+      return
+    }
+
+    if (apiError.errors) {
+      serverErrors.value = apiError.errors
+    } else {
+      generalError.value = apiError.message
+    }
+  } finally {
+    submitLoading.value = false
+  }
+}
+
+function handleCancel() {
+  router.push('/vehicles')
+}
 </script>
 
 <template>
@@ -14,16 +99,33 @@ const route = useRoute()
     </div>
 
     <v-card variant="outlined" class="vehicle-form-card">
-      <h2 class="vehicle-form-section-title">Dados do veículo</h2>
+      <template v-if="initialLoading">
+        <v-skeleton-loader type="heading, text, text, text" />
+      </template>
 
-      <VehicleForm />
+      <template v-else-if="loadErrorStatus !== null">
+        <v-alert type="error" variant="tonal" density="compact" class="vehicle-form-alert">
+          {{ loadErrorText }}
+        </v-alert>
+        <v-btn variant="outlined" to="/vehicles">Voltar para veículos</v-btn>
+      </template>
 
-      <div class="vehicle-form-actions">
-        <v-btn variant="outlined" :to="`/vehicles/${route.params.id}`" class="vehicle-form-action">
-          Cancelar
-        </v-btn>
-        <v-btn disabled color="primary" class="vehicle-form-action">Salvar alterações</v-btn>
-      </div>
+      <template v-else-if="vehicle">
+        <h2 class="vehicle-form-section-title">Dados do veículo</h2>
+
+        <v-alert v-if="generalError" type="error" variant="tonal" density="compact" class="vehicle-form-alert">
+          {{ generalError }}
+        </v-alert>
+
+        <VehicleForm
+          :initial-values="vehicle"
+          :loading="submitLoading"
+          :server-errors="serverErrors"
+          submit-label="Salvar alterações"
+          @submit="handleSubmit"
+          @cancel="handleCancel"
+        />
+      </template>
     </v-card>
   </div>
 </template>
@@ -59,21 +161,7 @@ const route = useRoute()
   margin: 0 0 var(--av-spacing-md);
 }
 
-.vehicle-form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--av-spacing-sm);
-  margin-top: var(--av-spacing-lg);
-}
-
-@media (max-width: 599px) {
-  .vehicle-form-actions {
-    flex-direction: column-reverse;
-  }
-
-  .vehicle-form-action {
-    width: 100%;
-  }
+.vehicle-form-alert {
+  margin-bottom: var(--av-spacing-md);
 }
 </style>

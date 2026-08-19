@@ -11,7 +11,7 @@ export interface VehicleImage {
   updated_at: string
 }
 
-export interface Vehicle {
+interface VehicleBase {
   id: number
   placa: string
   chassi: string
@@ -25,7 +25,48 @@ export interface Vehicle {
   combustivel: FuelType
   created_at: string
   updated_at: string
+}
+
+export interface Vehicle extends VehicleBase {
   cover_image: VehicleImage | null
+}
+
+export interface VehicleUserSummary {
+  id: number
+  name: string
+  email: string
+}
+
+export interface VehicleAudit {
+  created_by: VehicleUserSummary | null
+  updated_by: VehicleUserSummary | null
+  created_at: string
+  updated_at: string
+}
+
+// Show/store/update não trazem cover_image (isso só existe no index) —
+// mas sempre trazem owner/audit/images (eager-load fixo no controller).
+export interface VehicleDetail extends VehicleBase {
+  owner: VehicleUserSummary
+  audit: VehicleAudit
+  images: VehicleImage[]
+}
+
+export interface VehiclePayload {
+  placa: string
+  chassi: string
+  marca: string
+  modelo: string
+  versao: string
+  valor_venda: number
+  cor: string
+  km: number
+  cambio: TransmissionType
+  combustivel: FuelType
+}
+
+export interface VehicleDetailResponse {
+  data: VehicleDetail
 }
 
 export interface VehicleFilters {

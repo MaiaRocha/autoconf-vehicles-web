@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import VehicleCard from '../components/VehicleCard.vue'
 import VehicleFilters from '../components/VehicleFilters.vue'
 import VehicleSortMenu from '../components/VehicleSortMenu.vue'
@@ -8,6 +9,20 @@ import type { VehicleFilters as VehicleFiltersType } from '../types/vehicle'
 
 const skeletonCount = 6
 const perPageOptions = [12, 24, 48]
+
+const route = useRoute()
+const router = useRouter()
+
+// Capturado uma única vez a partir da URL de entrada; não fica atrelado a
+// route.query reativamente, senão some assim que limparmos o query abaixo.
+const successMessage = ref<string | null>(null)
+if (route.query.created === '1') successMessage.value = 'Veículo cadastrado com sucesso.'
+else if (route.query.updated === '1') successMessage.value = 'Veículo atualizado com sucesso.'
+
+if (successMessage.value) {
+  const { created, updated, ...rest } = route.query
+  router.replace({ query: rest })
+}
 
 const {
   vehicles,
@@ -47,6 +62,17 @@ function handleApplyFilters(newFilters: VehicleFiltersType) {
 
 <template>
   <div class="vehicle-list-view">
+    <v-alert
+      v-if="successMessage"
+      type="success"
+      variant="tonal"
+      density="compact"
+      closable
+      @click:close="successMessage = null"
+    >
+      {{ successMessage }}
+    </v-alert>
+
     <div class="vehicle-list-toolbar">
       <v-text-field
         v-model="q"

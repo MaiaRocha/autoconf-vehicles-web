@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { Router, RouteLocationNormalizedLoaded } from 'vue-router'
 import { parseApiError } from '../../../api/apiError'
 import * as authApi from '../api/authApi'
 import type { LoginPayload, RegisterPayload, User } from '../types/auth'
@@ -86,3 +87,9 @@ export const useAuthStore = defineStore('auth', {
     },
   },
 })
+
+// Fora da store para não acoplar authStore.ts ao router.
+export function redirectToLogin(router: Router, route: RouteLocationNormalizedLoaded) {
+  useAuthStore().setGuest()
+  router.push({ path: '/login', query: { redirect: route.fullPath } })
+}

@@ -1,23 +1,79 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { parseApiError } from '../../../api/apiError'
+import { redirectToLogin } from '../../auth/stores/authStore'
+import { getVehicle } from '../api/vehicleApi'
+import { FUEL_LABELS, TRANSMISSION_LABELS } from '../constants/vehicleOptions'
+import type { VehicleDetail } from '../types/vehicle'
+import { formatCurrencyBRL, formatDateTimeBR, formatKm } from '../../../utils/formatters'
 
 const route = useRoute()
+const router = useRouter()
 
-const dataFields = [
-  'Marca / Modelo',
-  'Versão',
-  'Placa',
-  'Valor',
-  'Quilometragem',
-  'Câmbio',
-  'Combustível',
-  'Cor',
-  'Chassi',
-]
+const vehicleId = route.params.id as string
 
-const auditFields = ['Criado por', 'Atualizado por', 'Criado em', 'Atualizado em']
+const vehicle = ref<VehicleDetail | null>(null)
+const loading = ref(true)
+const errorStatus = ref<number | null>(null)
+const errorMessage = ref<string | null>(null)
 
-const galleryPlaceholders = 4
+const errorText = computed(() => {
+  if (errorStatus.value === 403) return 'Você não tem permissão para visualizar este veículo.'
+  if (errorStatus.value === 404) return 'Veículo não encontrado.'
+  return errorMessage.value
+})
+
+const canRetry = computed(() => errorStatus.value !== 403 && errorStatus.value !== 404)
+
+async function loadVehicle() {
+  loading.value = true
+  errorStatus.value = null
+  errorMessage.value = null
+
+  try {
+    const response = await getVehicle(vehicleId)
+    vehicle.value = response.data.data
+  } catch (caught) {
+    const apiError = parseApiError(caught)
+
+    if (apiError.status === 401) {
+      redirectToLogin(router, route)
+      return
+    }
+
+    errorStatus.value = apiError.status
+    errorMessage.value = apiError.message
+  } finally {
+    loading.value = false
+  }
+}
+
+loadVehicle()
+
+const coverImage = computed(() => {
+  if (!vehicle.value || vehicle.value.images.length === 0) return null
+  return vehicle.value.images.find((image) => image.is_cover) ?? vehicle.value.images[0]
+})
+const coverImageFailed = ref(false)
+
+const dataRows = computed(() => {
+  if (!vehicle.value) return []
+
+  return [
+    { label: 'Marca / Modelo', value: `${vehicle.value.marca} / ${vehicle.value.modelo}` },
+    { label: 'Versão', value: vehicle.value.versao },
+    { label: 'Placa', value: vehicle.value.placa },
+    { label: 'Valor', value: formatCurrencyBRL(vehicle.value.valor_venda) },
+    { label: 'Quilometragem', value: formatKm(vehicle.value.km) },
+    { label: 'Câmbio', value: TRANSMISSION_LABELS[vehicle.value.cambio] },
+    { label: 'Combustível', value: FUEL_LABELS[vehicle.value.combustivel] },
+    { label: 'Cor', value: vehicle.value.cor },
+    { label: 'Chassi', value: vehicle.value.chassi, wide: true },
+  ]
+})
+
+const dataFieldSkeletons = 9
 </script>
 
 <template>
@@ -27,73 +83,139 @@ const galleryPlaceholders = 4
       Voltar
     </RouterLink>
 
-    <v-row class="vehicle-detail-main">
-      <v-col cols="12" md="4">
-        <v-card variant="outlined" class="vehicle-detail-cover">
-          <div class="vehicle-detail-cover-frame">
-            <v-skeleton-loader type="image" class="vehicle-detail-cover-skeleton" />
-          </div>
-        </v-card>
-      </v-col>
-
-      <v-col cols="12" md="8">
-        <v-card variant="outlined" class="vehicle-detail-data">
-          <div class="vehicle-detail-data-grid">
-            <div
-              v-for="(field, index) in dataFields"
-              :key="field"
-              class="vehicle-detail-field"
-              :class="{ 'vehicle-detail-field--wide': index === dataFields.length - 1 }"
-            >
-              <span class="vehicle-detail-field-label">{{ field }}</span>
-              <v-skeleton-loader type="text" class="vehicle-detail-field-skeleton" width="70%" />
+    <!-- Carregando -->
+    <template v-if="loading">
+      <v-row class="vehicle-detail-main">
+        <v-col cols="12" md="4">
+          <v-card variant="outlined" class="vehicle-detail-cover">
+            <div class="vehicle-detail-cover-frame">
+              <v-skeleton-loader type="image" class="vehicle-detail-cover-skeleton" />
             </div>
+          </v-card>
+        </v-col>
+
+        <v-col cols="12" md="8">
+          <v-card variant="outlined" class="vehicle-detail-data">
+            <div class="vehicle-detail-data-grid">
+              <div
+                v-for="n in dataFieldSkeletons"
+                :key="n"
+                class="vehicle-detail-field"
+                :class="{ 'vehicle-detail-field--wide': n === dataFieldSkeletons }"
+              >
+                <span class="vehicle-detail-field-label">&nbsp;</span>
+                <v-skeleton-loader type="text" class="vehicle-detail-field-skeleton" width="70%" />
+              </div>
+            </div>
+          </v-card>
+        </v-col>
+      </v-row>
+
+      <v-card variant="outlined" class="vehicle-detail-section">
+        <h2 class="vehicle-detail-section-title">Imagens</h2>
+        <div class="vehicle-detail-gallery">
+          <v-skeleton-loader v-for="n in 4" :key="n" type="image" height="140" />
+        </div>
+      </v-card>
+
+      <v-card variant="outlined" class="vehicle-detail-section">
+        <h2 class="vehicle-detail-section-title">Auditoria</h2>
+        <div class="vehicle-detail-audit-grid">
+          <div v-for="n in 4" :key="n" class="vehicle-detail-field">
+            <span class="vehicle-detail-field-label">&nbsp;</span>
+            <v-skeleton-loader type="text" width="80%" />
           </div>
+        </div>
+      </v-card>
+    </template>
 
-          <v-btn color="primary" variant="outlined" :to="`/vehicles/${route.params.id}/edit`">
-            Editar
-          </v-btn>
-        </v-card>
-      </v-col>
-    </v-row>
+    <!-- Erro -->
+    <template v-else-if="errorMessage">
+      <v-alert type="error" variant="tonal" class="vehicle-detail-alert">
+        {{ errorText }}
+      </v-alert>
+      <div class="vehicle-detail-error-actions">
+        <v-btn v-if="canRetry" variant="outlined" @click="loadVehicle">Tentar novamente</v-btn>
+        <v-btn variant="outlined" to="/vehicles">Voltar para veículos</v-btn>
+      </div>
+    </template>
 
-    <v-card variant="outlined" class="vehicle-detail-section">
-      <h2 class="vehicle-detail-section-title">Imagens</h2>
+    <!-- Conteúdo real -->
+    <template v-else-if="vehicle">
+      <v-row class="vehicle-detail-main">
+        <v-col cols="12" md="4">
+          <v-card variant="outlined" class="vehicle-detail-cover">
+            <div class="vehicle-detail-cover-frame">
+              <img
+                v-if="coverImage && !coverImageFailed"
+                :src="coverImage.url"
+                :alt="`${vehicle.marca} ${vehicle.modelo}`"
+                class="vehicle-detail-cover-image"
+                @error="coverImageFailed = true"
+              />
+              <div v-else class="vehicle-detail-cover-fallback" aria-hidden="true">
+                <v-icon icon="mdi-car" size="64" />
+              </div>
+            </div>
+          </v-card>
+        </v-col>
 
-      <div class="vehicle-detail-gallery">
-        <div v-for="n in galleryPlaceholders" :key="n" class="vehicle-detail-gallery-item">
-          <v-skeleton-loader type="image" height="140" />
-          <v-chip v-if="n === 1" size="small" color="primary" class="vehicle-detail-gallery-badge">
-            Capa
-          </v-chip>
-          <div class="vehicle-detail-gallery-actions">
-            <v-btn disabled size="small" variant="text">Definir como capa</v-btn>
-            <v-btn disabled size="small" variant="text" color="error">Excluir</v-btn>
+        <v-col cols="12" md="8">
+          <v-card variant="outlined" class="vehicle-detail-data">
+            <div class="vehicle-detail-data-grid">
+              <div
+                v-for="(row, index) in dataRows"
+                :key="row.label"
+                class="vehicle-detail-field"
+                :class="{ 'vehicle-detail-field--wide': row.wide ?? index === dataRows.length - 1 }"
+              >
+                <span class="vehicle-detail-field-label">{{ row.label }}</span>
+                <span class="vehicle-detail-field-value">{{ row.value }}</span>
+              </div>
+            </div>
+
+            <v-btn color="primary" variant="outlined" :to="`/vehicles/${vehicleId}/edit`">Editar</v-btn>
+          </v-card>
+        </v-col>
+      </v-row>
+
+      <v-card variant="outlined" class="vehicle-detail-section">
+        <h2 class="vehicle-detail-section-title">Imagens</h2>
+
+        <div v-if="vehicle.images.length > 0" class="vehicle-detail-gallery">
+          <div v-for="image in vehicle.images" :key="image.id" class="vehicle-detail-gallery-item">
+            <img :src="image.url" :alt="`${vehicle.marca} ${vehicle.modelo}`" class="vehicle-detail-gallery-image" />
+            <v-chip v-if="image.is_cover" size="small" color="primary" class="vehicle-detail-gallery-badge">
+              Capa
+            </v-chip>
           </div>
         </div>
+        <p v-else class="vehicle-detail-gallery-empty">Nenhuma imagem cadastrada.</p>
+      </v-card>
 
-        <div class="vehicle-detail-gallery-upload" aria-disabled="true">
-          <v-icon icon="mdi-upload" size="28" />
-          <span>Enviar imagens</span>
+      <v-card variant="outlined" class="vehicle-detail-section">
+        <h2 class="vehicle-detail-section-title">Auditoria</h2>
+
+        <div class="vehicle-detail-audit-grid">
+          <div class="vehicle-detail-field">
+            <span class="vehicle-detail-field-label">Criado por</span>
+            <span class="vehicle-detail-field-value">{{ vehicle.audit.created_by?.name ?? '—' }}</span>
+          </div>
+          <div class="vehicle-detail-field">
+            <span class="vehicle-detail-field-label">Atualizado por</span>
+            <span class="vehicle-detail-field-value">{{ vehicle.audit.updated_by?.name ?? '—' }}</span>
+          </div>
+          <div class="vehicle-detail-field">
+            <span class="vehicle-detail-field-label">Criado em</span>
+            <span class="vehicle-detail-field-value">{{ formatDateTimeBR(vehicle.audit.created_at) }}</span>
+          </div>
+          <div class="vehicle-detail-field">
+            <span class="vehicle-detail-field-label">Atualizado em</span>
+            <span class="vehicle-detail-field-value">{{ formatDateTimeBR(vehicle.audit.updated_at) }}</span>
+          </div>
         </div>
-      </div>
-
-      <p class="vehicle-detail-gallery-rules">
-        Máximo 5 imagens por envio · Máximo 10 imagens por veículo · JPG, PNG ou WEBP · Máximo 2 MB
-        por imagem
-      </p>
-    </v-card>
-
-    <v-card variant="outlined" class="vehicle-detail-section">
-      <h2 class="vehicle-detail-section-title">Auditoria</h2>
-
-      <div class="vehicle-detail-audit-grid">
-        <div v-for="field in auditFields" :key="field" class="vehicle-detail-field">
-          <span class="vehicle-detail-field-label">{{ field }}</span>
-          <v-skeleton-loader type="text" width="80%" />
-        </div>
-      </div>
-    </v-card>
+      </v-card>
+    </template>
   </div>
 </template>
 
@@ -123,6 +245,16 @@ const galleryPlaceholders = 4
   margin-bottom: 0;
 }
 
+.vehicle-detail-alert {
+  margin: 0;
+}
+
+.vehicle-detail-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-spacing-sm);
+}
+
 .vehicle-detail-cover {
   padding: 0;
   overflow: hidden;
@@ -141,6 +273,23 @@ const galleryPlaceholders = 4
 .vehicle-detail-cover-skeleton :deep(.v-skeleton-loader__image) {
   width: 100%;
   height: 100%;
+}
+
+.vehicle-detail-cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vehicle-detail-cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgb(var(--v-theme-surface-variant));
+  color: rgb(var(--v-theme-on-surface-variant));
 }
 
 .vehicle-detail-data {
@@ -173,10 +322,14 @@ const galleryPlaceholders = 4
   letter-spacing: 0.02em;
 }
 
+.vehicle-detail-field-value {
+  font-size: 14px;
+  overflow-wrap: break-word;
+}
+
 .vehicle-detail-field-skeleton :deep(.v-skeleton-loader__text) {
   margin: 4px 0 0;
 }
-
 
 @media (max-width: 599px) {
   .vehicle-detail-data {
@@ -202,14 +355,21 @@ const galleryPlaceholders = 4
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: var(--av-spacing-md);
-  margin-bottom: var(--av-spacing-md);
 }
 
 .vehicle-detail-gallery-item {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--av-spacing-xs);
+  border-radius: var(--av-radius-md);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background-color: rgb(var(--v-theme-surface-variant));
+}
+
+.vehicle-detail-gallery-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .vehicle-detail-gallery-badge {
@@ -218,26 +378,7 @@ const galleryPlaceholders = 4
   left: var(--av-spacing-xs);
 }
 
-.vehicle-detail-gallery-actions {
-  display: flex;
-  justify-content: space-between;
-}
-
-.vehicle-detail-gallery-upload {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--av-spacing-xs);
-  min-height: 140px;
-  border: 1px dashed var(--av-border);
-  border-radius: var(--av-radius-md);
-  color: rgb(var(--v-theme-on-surface-variant));
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.vehicle-detail-gallery-rules {
+.vehicle-detail-gallery-empty {
   margin: 0;
   font-size: 13px;
   color: rgb(var(--v-theme-on-surface-variant));

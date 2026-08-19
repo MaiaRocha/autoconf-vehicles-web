@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { parseApiError, type ApiError } from '../../../api/apiError'
-import { useAuthStore } from '../../auth/stores/authStore'
+import { redirectToLogin } from '../../auth/stores/authStore'
 import { listVehicles } from '../api/vehicleApi'
 import type { PaginationMeta, Vehicle, VehicleFilters, VehicleListParams } from '../types/vehicle'
 
@@ -10,7 +10,6 @@ const SEARCH_DEBOUNCE_MS = 350
 export function useVehicles() {
   const router = useRouter()
   const route = useRoute()
-  const authStore = useAuthStore()
 
   const vehicles = ref<Vehicle[]>([])
   const meta = ref<PaginationMeta | null>(null)
@@ -52,8 +51,7 @@ export function useVehicles() {
       const apiError = parseApiError(caught)
 
       if (apiError.status === 401) {
-        authStore.setGuest()
-        router.push({ path: '/login', query: { redirect: route.fullPath } })
+        redirectToLogin(router, route)
         return
       }
 
