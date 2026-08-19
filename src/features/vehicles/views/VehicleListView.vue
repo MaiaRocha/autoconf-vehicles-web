@@ -76,7 +76,8 @@ function handleApplyFilters(newFilters: VehicleFiltersType) {
 
     <div class="vehicle-list-toolbar">
       <v-text-field
-        v-model="q"
+        :model-value="q"
+        @update:model-value="q = $event ?? ''"
         placeholder="Buscar veículo..."
         prepend-inner-icon="mdi-magnify"
         density="compact"

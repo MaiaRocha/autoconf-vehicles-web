@@ -75,10 +75,6 @@ export function deleteLastCurrencyChar(state: CurrencyInputState): CurrencyInput
   return { ...state, integer: state.integer.slice(0, -1) }
 }
 
-export function formatCurrencyInput(raw: string): string {
-  return renderCurrencyInputState(parseCurrencyRawInput(raw))
-}
-
 export function parseCurrencyInput(display: string): number {
   const parsed = Number(display.replace(/\./g, '').replace(',', '.'))
   return Number.isFinite(parsed) ? parsed : 0
