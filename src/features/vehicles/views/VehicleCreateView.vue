@@ -91,15 +91,20 @@ function handleCancel() {
 
 .vehicle-form-card {
   padding: var(--av-spacing-lg);
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-md);
+  box-shadow: var(--av-shadow-sm);
 }
 
 .vehicle-form-section-title {
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: rgb(var(--v-theme-on-surface-variant));
-  margin: 0 0 var(--av-spacing-md);
+  color: rgb(var(--v-theme-on-surface));
+  margin: 0;
+  padding-bottom: var(--av-spacing-sm);
+  border-bottom: 1px solid var(--av-border);
+  margin-bottom: var(--av-spacing-lg);
 }
 
 .vehicle-form-alert {

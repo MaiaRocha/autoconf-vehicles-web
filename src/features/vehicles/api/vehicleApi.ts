@@ -1,6 +1,8 @@
 import { http } from '../../../api/http'
 import type {
   VehicleDetailResponse,
+  VehicleImageListResponse,
+  VehicleImageResponse,
   VehicleListParams,
   VehicleListResponse,
   VehiclePayload,
@@ -27,4 +29,22 @@ export function createVehicle(payload: VehiclePayload) {
 
 export function updateVehicle(id: string | number, payload: VehiclePayload) {
   return http.patch<VehicleDetailResponse>(`/api/vehicles/${id}`, payload)
+}
+
+export function uploadVehicleImages(vehicleId: string | number, files: File[]) {
+  const formData = new FormData()
+
+  for (const file of files) {
+    formData.append('files[]', file)
+  }
+
+  return http.post<VehicleImageListResponse>(`/api/vehicles/${vehicleId}/images`, formData)
+}
+
+export function setVehicleCoverImage(vehicleId: string | number, imageId: number) {
+  return http.patch<VehicleImageResponse>(`/api/vehicles/${vehicleId}/images/${imageId}/cover`)
+}
+
+export function deleteVehicleImage(vehicleId: string | number, imageId: number) {
+  return http.delete<void>(`/api/vehicles/${vehicleId}/images/${imageId}`)
 }

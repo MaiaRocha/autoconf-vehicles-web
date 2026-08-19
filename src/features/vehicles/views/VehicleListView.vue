@@ -211,6 +211,8 @@ function handleApplyFilters(newFilters: VehicleFiltersType) {
   border-radius: var(--av-radius-md);
   border-color: var(--av-border);
   overflow: hidden;
+  background-color: rgb(var(--v-theme-surface));
+  box-shadow: var(--av-shadow-sm);
 }
 
 .vehicle-card-skeleton-image {

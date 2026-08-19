@@ -23,6 +23,14 @@ export function formatDateTimeBR(iso: string): string {
   return dateTimeFormatter.format(new Date(iso))
 }
 
+const fileSizeFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${fileSizeFormatter.format(bytes / 1024)} KB`
+  return `${fileSizeFormatter.format(bytes / (1024 * 1024))} MB`
+}
+
 export interface CurrencyInputState {
   integer: string
   decimal: string | null

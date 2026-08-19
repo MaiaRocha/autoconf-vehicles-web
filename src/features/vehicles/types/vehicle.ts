@@ -69,6 +69,14 @@ export interface VehicleDetailResponse {
   data: VehicleDetail
 }
 
+export interface VehicleImageListResponse {
+  data: VehicleImage[]
+}
+
+export interface VehicleImageResponse {
+  data: VehicleImage
+}
+
 export interface VehicleFilters {
   placa?: string
   marca?: string

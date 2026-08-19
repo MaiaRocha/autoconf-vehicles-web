@@ -64,6 +64,21 @@ const specs = [
   height: 100%;
   text-decoration: none;
   color: inherit;
+  background-color: rgb(var(--v-theme-surface));
+  box-shadow: var(--av-shadow-sm);
+  transition: box-shadow var(--av-transition-fast), transform var(--av-transition-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vehicle-card:hover {
+    box-shadow: var(--av-shadow-hover);
+    transform: translateY(-1px);
+  }
+}
+
+.vehicle-card:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
 }
 
 .vehicle-card-image {

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { parseApiError } from '../../../api/apiError'
 import { redirectToLogin } from '../../auth/stores/authStore'
 import { getVehicle } from '../api/vehicleApi'
+import VehicleImageGallery from '../components/VehicleImageGallery.vue'
 import { FUEL_LABELS, TRANSMISSION_LABELS } from '../constants/vehicleOptions'
 import type { VehicleDetail } from '../types/vehicle'
 import { formatCurrencyBRL, formatDateTimeBR, formatKm } from '../../../utils/formatters'
@@ -50,6 +51,24 @@ async function loadVehicle() {
 }
 
 loadVehicle()
+
+async function refreshVehicle() {
+  try {
+    const response = await getVehicle(vehicleId)
+    vehicle.value = response.data.data
+    coverImageFailed.value = false
+  } catch (caught) {
+    const apiError = parseApiError(caught)
+
+    if (apiError.status === 401) {
+      redirectToLogin(router, route)
+      return
+    }
+
+    errorStatus.value = apiError.status
+    errorMessage.value = apiError.message
+  }
+}
 
 const coverImage = computed(() => {
   if (!vehicle.value || vehicle.value.images.length === 0) return null
@@ -179,19 +198,7 @@ const dataFieldSkeletons = 9
         </v-col>
       </v-row>
 
-      <v-card variant="outlined" class="vehicle-detail-section">
-        <h2 class="vehicle-detail-section-title">Imagens</h2>
-
-        <div v-if="vehicle.images.length > 0" class="vehicle-detail-gallery">
-          <div v-for="image in vehicle.images" :key="image.id" class="vehicle-detail-gallery-item">
-            <img :src="image.url" :alt="`${vehicle.marca} ${vehicle.modelo}`" class="vehicle-detail-gallery-image" />
-            <v-chip v-if="image.is_cover" size="small" color="primary" class="vehicle-detail-gallery-badge">
-              Capa
-            </v-chip>
-          </div>
-        </div>
-        <p v-else class="vehicle-detail-gallery-empty">Nenhuma imagem cadastrada.</p>
-      </v-card>
+      <VehicleImageGallery :vehicle-id="vehicleId" :images="vehicle.images" @changed="refreshVehicle" />
 
       <v-card variant="outlined" class="vehicle-detail-section">
         <h2 class="vehicle-detail-section-title">Auditoria</h2>
@@ -258,11 +265,26 @@ const dataFieldSkeletons = 9
 .vehicle-detail-cover {
   padding: 0;
   overflow: hidden;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-md);
+  box-shadow: var(--av-shadow-sm);
 }
 
 .vehicle-detail-cover-frame {
   width: 100%;
   aspect-ratio: 4 / 3;
+}
+
+@media (min-width: 960px) {
+  .vehicle-detail-cover {
+    height: 100%;
+  }
+
+  .vehicle-detail-cover-frame {
+    height: 100%;
+    aspect-ratio: auto;
+  }
 }
 
 .vehicle-detail-cover-skeleton {
@@ -295,6 +317,10 @@ const dataFieldSkeletons = 9
 .vehicle-detail-data {
   height: 100%;
   padding: 20px;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-md);
+  box-shadow: var(--av-shadow-sm);
 }
 
 .vehicle-detail-data-grid {
@@ -343,45 +369,25 @@ const dataFieldSkeletons = 9
 
 .vehicle-detail-section {
   padding: var(--av-spacing-lg);
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-md);
+  box-shadow: var(--av-shadow-sm);
 }
 
 .vehicle-detail-section-title {
   font-size: 16px;
   font-weight: 600;
-  margin: 0 0 var(--av-spacing-md);
+  margin: 0;
+  padding-bottom: var(--av-spacing-sm);
+  border-bottom: 1px solid var(--av-border);
+  margin-bottom: var(--av-spacing-lg);
 }
 
 .vehicle-detail-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: var(--av-spacing-md);
-}
-
-.vehicle-detail-gallery-item {
-  position: relative;
-  border-radius: var(--av-radius-md);
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  background-color: rgb(var(--v-theme-surface-variant));
-}
-
-.vehicle-detail-gallery-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.vehicle-detail-gallery-badge {
-  position: absolute;
-  top: var(--av-spacing-xs);
-  left: var(--av-spacing-xs);
-}
-
-.vehicle-detail-gallery-empty {
-  margin: 0;
-  font-size: 13px;
-  color: rgb(var(--v-theme-on-surface-variant));
 }
 
 .vehicle-detail-audit-grid {

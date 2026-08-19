@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import autoconfMark from '../../assets/brand/autoconf-image.jpg'
 import { useAuthStore } from '../../features/auth/stores/authStore'
 
 const route = useRoute()
@@ -22,10 +21,6 @@ async function handleLogout() {
 
 <template>
   <div class="sidebar">
-    <div class="sidebar-brand">
-      <img :src="autoconfMark" alt="Autoconf" class="sidebar-brand-logo" />
-    </div>
-
     <nav class="sidebar-nav" aria-label="Navegação principal">
       <v-tooltip text="Veículos" location="right">
         <template #activator="{ props: tooltipProps }">
@@ -67,22 +62,9 @@ async function handleLogout() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-block: var(--av-spacing-md);
+  padding-top: var(--av-spacing-sm);
+  padding-bottom: var(--av-spacing-md);
   gap: var(--av-spacing-lg);
-}
-
-.sidebar-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-}
-
-.sidebar-brand-logo {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  border-radius: 22%;
 }
 
 .sidebar-nav {
