@@ -361,7 +361,6 @@ const dataFieldSkeletons = 9
 
   .vehicle-detail-cover-frame {
     height: 100%;
-    aspect-ratio: auto;
   }
 }
 

@@ -532,7 +532,8 @@ async function confirmDelete() {
 
 .vehicle-image-gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  align-items: start;
   gap: var(--av-spacing-md);
 }
 
@@ -553,6 +554,7 @@ async function confirmDelete() {
 
 .vehicle-image-gallery-tile-media {
   position: relative;
+  width: 100%;
   aspect-ratio: 4 / 3;
   background-color: rgb(var(--v-theme-surface-variant));
 }
@@ -572,7 +574,8 @@ async function confirmDelete() {
 }
 
 .vehicle-image-gallery-tile-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--av-spacing-xs);
   padding: var(--av-spacing-xs) var(--av-spacing-sm);
@@ -580,13 +583,32 @@ async function confirmDelete() {
   background-color: rgb(var(--v-theme-surface));
 }
 
+.vehicle-image-gallery-tile-cover-action {
+  grid-column: 1;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  justify-content: flex-start;
+  padding-inline: 8px;
+}
+
 .vehicle-image-gallery-tile-delete-action {
-  margin-inline-start: auto;
+  grid-column: 2;
+  min-width: 36px;
+  padding-inline: 6px;
+  justify-content: center;
 }
 
 .vehicle-image-gallery-tile-cover-action-label,
 .vehicle-image-gallery-tile-delete-action-label {
   margin-inline-start: 4px;
+}
+
+.vehicle-image-gallery-tile-cover-action-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 @media (min-width: 600px) {
@@ -623,6 +645,7 @@ async function confirmDelete() {
   }
 
   .vehicle-image-gallery-tile-actions {
+    display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: var(--av-spacing-xs);
